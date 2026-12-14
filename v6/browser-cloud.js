@@ -1,3 +1,4 @@
+(()=>{
 // Dafati V6 beta, first-party REST only; no service secrets or third-party scripts.
 const BASE="https://htiwjholtwesipaelewe.supabase.co", KEY="sb_publishable_Pized1ixuqlIBBs06qJlZA_-FBBuzy9";
 let session=null, refreshJob=null;
@@ -133,3 +134,5 @@ window.dafatiCloud={
  },
  async feedbackStatus(id,record,status){const a=await active(id);return one(await rest('dafati_feedback?id=eq.'+encodeURIComponent(record),'PATCH',{status},a.token,{Prefer:'return=representation'}))}
 };
+
+})();
