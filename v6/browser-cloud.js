@@ -47,8 +47,17 @@ window.dafatiCloud={
  async users(id){const a=active(id);return rest('dafati_profiles?select=user_id,role,enabled,approved_at,created_at&order=created_at.desc','GET',undefined,a.token)},
  async setMode(id,mode){const a=active(id);return one(await rest('dafati_settings?id=eq.1','PATCH',{registration_mode:mode},a.token,{Prefer:'return=representation'}))},
  async setEnabled(id,target,enabled){const a=active(id);return rest('rpc/dafati_set_user_enabled','POST',{target,active:enabled},a.token)},
- async feedback(id){const a=active(id);return rest('dafati_feedback?select=id,category,title,body,status,created_at,ai_review_consent&order=created_at.desc&limit=100','GET',undefined,a.token)},
+ async feedback(id){const a=active(id);return rest('dafati_feedback?select=id,user_id,category,title,body,status,created_at,ai_review_consent&order=created_at.desc&limit=100','GET',undefined,a.token)},
  async submitFeedback(id,record){const a=active(id);return one(await rest('dafati_feedback','POST',{...record,user_id:id},a.token,{Prefer:'return=representation'}))},
  async uploadFeedback(id,feedbackId,blob){const a=active(id);const ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp'}[blob.type];if(!ext||blob.size>5242880)throw Error('Invalid image');return request('/storage/v1/object/dafati-feedback-images/'+docPath(id,feedbackId)+'/image.'+ext,{method:'POST',body:blob,token:a.token,headers:{'Content-Type':blob.type,'x-upsert':'false'}})},
+ async feedbackImage(id,author,record){
+  const a=active(id);
+  if(!/^[0-9a-f-]{36}$/i.test(author)||!/^[0-9a-f-]{36}$/i.test(record))throw Error('Invalid feedback ID');
+  for(const ext of ['png','jpg','webp']){
+   try{return await request('/storage/v1/object/authenticated/dafati-feedback-images/'+author+'/'+record+'/image.'+ext,{token:a.token,binary:true})}
+   catch(e){if(![400,404].includes(e.status))throw e}
+  }
+  return null;
+ },
  async feedbackStatus(id,record,status){const a=active(id);return one(await rest('dafati_feedback?id=eq.'+encodeURIComponent(record),'PATCH',{status},a.token,{Prefer:'return=representation'}))}
 };
