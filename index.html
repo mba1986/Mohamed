@@ -155,7 +155,118 @@ function csv(){const safe=s=>{let v=String(s??'');if(/^[\s]*[=+@-]/.test(v)&&typ
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id,pid=b.dataset.pid;const i=find(id||selected),p=i?.payments.find(x=>x.id===pid);switch(a){case'projects':go('projects');break;case'newproject':go('projectedit');break;case'editproject':go('projectedit',id);break;case'switchproject':await switchProject(id);break;case'deleteproject':{const q=catalog.projects.find(p=>p.id===id);if(!q||catalog.projects.length<2||!confirm(tr('حذف المشروع وجميع بنوده نهائياً؟ صدّر نسخة احتياطية أولاً.','Delete this project and all its items? Export a backup first.')))break;if(!confirm(q.name+'?'))break;catalog.projects=catalog.projects.filter(p=>p.id!==id);if(catalog.active===id){catalog.active=catalog.projects[0].id;db=current().data}if(await save())dropFiles(q.data.items.flatMap(i=>[...docsOf(i),...i.payments.flatMap(docsOf)]).map(d=>d.id)).catch(()=>{});go('projects');break}case'checkupdate' :checkUpdate();break;case'lang':lang=id==='en'?'en':'ar';try{localStorage.setItem('dafati-lang',lang)}catch(e){}applyLanguage();render();break;case'openchat':window.open('https://chatgpt.com/','_blank','noopener,noreferrer');break;case'copyticket':{const t=tickets().find(x=>x.id===id);if(!t)break;const msg=ticketText(t);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(msg).then(()=>notify(tr('تم النسخ. ألصقه في محادثة المشروع.','Copied. Paste into the project chat.'))).catch(()=>window.prompt(tr('انسخ الطلب','Copy request'),msg));else window.prompt(tr('انسخ الطلب','Copy request'),msg);break}case'delticket':if(confirm(tr('حذف الطلب المحفوظ؟','Delete saved request?'))){try{localStorage.setItem('dafati-tickets',JSON.stringify(tickets().filter(t=>t.id!==id)));render()}catch(e){notify(tr('تعذر الحذف','Delete failed'))}}break;case'theme':setTheme(id);break;case'home':case'items':case'new':case'due':case'settings':case'entry':case'help':go(a);break;case'detail':go('detail',id||selected);break;case'edit':go('edit',id);break;case'filter':filter=id;render();break;case'showstatus':filter=id;query='';go('items');break;case'sign':if(i?.estimated)go('sign',i.id);break;case'duefilter':dueFilter=id;render();break;case'adddoc':docPayId=pid||'';go('doc',id);break;case'addpay':editPayId=null;go('pay',id);break;case'editpay':editPayId=pid;go('pay',id);break;case'togglepay':if(!p)break;if(p.paid&&!confirm(translate('إلغاء تسجيل سداد هذه الدفعة؟')))break;p.paid=!p.paid;p.paidDate=p.paid?localDate():'';if(await save())notify(p.paid?'تم تسجيل السداد':'تم إلغاء السداد');render();break;case'delpay':if(p&&confirm(translate('حذف هذه الدفعة؟'))){i.payments=i.payments.filter(x=>x.id!==pid);if(await save()){dropFiles(docsOf(p).map(d=>d.id)).catch(()=>{});notify('تم حذف الدفعة')}render()}break;case'delitem':if(i&&confirm(translate('حذف البند وجميع دفعاته نهائياً؟'))){db.items=db.items.filter(x=>x.id!==i.id);if(await save())dropFiles([...docsOf(i),...i.payments.flatMap(docsOf)].map(d=>d.id)).catch(()=>{});go('items')}break;case'export':exportArchive();break;case'import':document.getElementById('backupFile').click();break;case'csv':csv();break;case'clear':if(confirm(translate('سيتم حذف جميع البنود والدفعات من المشروع الحالي. هل أنت متأكد؟'))&&confirm(translate('تأكيد المسح النهائي؟'))){const ids=db.items.flatMap(i=>[...docsOf(i),...i.payments.flatMap(docsOf)]).map(d=>d.id);db={version:1,items:[]};if(await save())dropFiles(ids).catch(()=>{});go('home')}break}});
 document.addEventListener('change',e=>{if(e.target.id==='iconChoice')refreshIconField(e.target.form)});document.addEventListener('input',e=>{if(e.target.name==='name')refreshIconField(e.target.form);if(e.target.id==='search'){query=e.target.value;document.getElementById('results').innerHTML=filteredItems();localize(document.getElementById('results'))}});
 document.addEventListener('submit',async e=>{if(e.target.id==='docForm'){e.preventDefault();addDocs(e.target);return}if(e.target.id==='projectForm'){e.preventDefault();const f=new FormData(e.target),name=String(f.get('name')).trim(),budget=f.get('budget')===''?null:round(Number(f.get('budget')));if(!name||budget!==null&&(!Number.isFinite(budget)||budget<0))return;const existing=catalog.projects.find(p=>p.id===e.target.dataset.id);if(existing){existing.name=name;existing.budget=budget;existing.icon=iconChoice(f.get('icon'));await save();go('projects');return}const source=catalog.projects.find(p=>p.id===f.get('template'));const data=seed();if(source)data.items=source.data.items.map(i=>({id:uid(),name:i.name,company:'',total:null,estimated:false,review:false,notes:'',payments:[]}));const q=project(name,data,budget);q.icon=iconChoice(f.get('icon'));catalog.projects.push(q);await switchProject(q.id);return}if(e.target.id==='ticketForm'){e.preventDefault();const f=new FormData(e.target),title=String(f.get('title')).trim(),body=String(f.get('body')).trim();if(!title||!body)return;const a=tickets();a.unshift({id:uid(),type:String(f.get('type')),title,body,date:localDate()});try{localStorage.setItem('dafati-tickets',JSON.stringify(a));render();notify(tr('تم حفظ الطلب محلياً','Request saved locally'))}catch(e){notify(tr('تعذر حفظ الطلب','Could not save request'))}return}if(e.target.id==='signForm'){e.preventDefault();const i=find(selected),f=new FormData(e.target),total=round(Number(f.get('finalTotal')));if(!i?.estimated||f.get('finalTotal')===''||!Number.isFinite(total)||total<0||total>999999999)return;if(total<paid(i)&&!confirm(tr('السعر النهائي أقل من المدفوع. هل تعتمد السعر؟','Final price is below payments already made. Confirm?')))return;i.originalEstimate=i.total;i.total=total;i.estimated=false;if(await save())notify(tr('تم اعتماد العقد','Contract confirmed'));go('detail',i.id);return}if(!['itemForm','payForm'].includes(e.target.id))return;e.preventDefault();const f=new FormData(e.target);if(e.target.id==='itemForm'){const name=String(f.get('name')).trim();if(!name){notify('أدخل اسم البند');return}const total=f.get('total')===''?null:round(Number(f.get('total')));if(total!==null&&(!Number.isFinite(total)||total<0)){notify('قيمة العقد غير صحيحة');return}let i=view==='edit'?find(selected):null;const values={name,icon:iconChoice(f.get('icon')),company:String(f.get('company')).trim(),total,notes:String(f.get('notes')).trim(),review:f.has('review'),estimated:f.get('priceStatus')==='estimated'};if(i){if(i.estimated&&!values.estimated)i.originalEstimate=i.total;Object.assign(i,values)}else{i={id:uid(),...values,payments:[]};db.items.push(i)}if(await save())notify('تم حفظ البند');go('detail',i.id)}else{const i=find(selected);if(!i)return;const amount=round(Number(f.get('amount')));if(!Number.isFinite(amount)||amount<=0){notify('مبلغ الدفعة غير صحيح');return}const isPaid=f.has('paid');const values={amount,note:String(f.get('note')).trim(),date:String(f.get('date')||''),paid:isPaid,paidDate:isPaid?String(f.get('paidDate')||''):''};const p=i.payments.find(x=>x.id===e.target.dataset.pid);if(p)Object.assign(p,values);else i.payments.push({id:uid(),...values});if(await save())notify('تم حفظ الدفعة');go('detail',i.id)}});
-document.getElementById('backupFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importArchive(f)});document.addEventListener('click',e=>{const b=e.target.closest('[data-doc-action]');if(b)docAction(b)});document.getElementById('docPreview').addEventListener('close',()=>{if(document.getElementById('docPreview').open)return;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}document.querySelector('.doc-preview-content').replaceChildren()});applyLanguage();let swReg=null, applying=false; initCloudUI();
+document.getElementById('backupFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importArchive(f)});document.addEventListener('click',e=>{const b=e.target.closest('[data-doc-action]');if(b)docAction(b)});document.getElementById('docPreview').addEventListener('close',()=>{if(document.getElementById('docPreview').open)return;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}document.querySelector('.doc-preview-content').replaceChildren()});
+function accountSettings(){return `<div class="card"><h3>${tr('حسابي','My account')}</h3><p data-user style="overflow-wrap:anywhere">${esc(account.email||'')}</p><p class="muted">${account.role==='owner'?tr('المالك','Owner'):tr('مستخدم','User')}</p><p class="muted">${tr('معرف الحساب','Account ID')}: <span data-user>${esc(account.id)}</span></p><div class="actions"><button type="button" class="secondary" id="cloudRefresh">${tr('تحديث البيانات من السحابة','Refresh cloud data')}</button><button type="button" class="danger" id="cloudSignout">${tr('تسجيل الخروج','Sign out')}</button></div>${account.role==='owner'?'<button type="button" class="primary full" id="cloudOwner">'+tr('لوحة المالك','Owner dashboard')+'</button>':''}</div>`}
+function ownerPage(){return `${back('settings')}<h2>${tr('لوحة المالك','Owner dashboard')}</h2><div class="card"><h3>${tr('التسجيل','Registration')}</h3><select id="registrationMode"><option value="private">${tr('خاص بموافقة المالك','Private / approval')}</option><option value="public">${tr('عام','Public')}</option><option value="closed">${tr('مغلق','Closed')}</option></select><button type="button" class="primary full" id="saveMode">${tr('اعتماد الوضع','Apply mode')}</button><p class="muted">${tr('لا تتأثر الحسابات السابقة بتغيير هذا الوضع.','Existing accounts are unaffected by mode changes.')}</p></div><div class="card"><h3>${tr('المستخدمون','Users')}</h3><div id="ownerUsers"></div></div><div class="card"><h3>${tr('المقترحات والبلاغات','Feedback and reports')}</h3><div id="feedbackList"></div></div><button type="button" class="secondary full" id="refreshOwner">${tr('تحديث اللوحة','Refresh dashboard')}</button>`}
+let gate, recoveryToken=null;
+function gateMessage(t){const el=document.getElementById('gateMessage');if(el)el.textContent=t}
+function showGate(){
+ document.body.classList.add('cloud-locked');
+ gate.hidden=false;
+ gate.innerHTML=`<h1>دفعاتي | Dafati</h1><p class="muted">V6 · Closed Beta</p><div class="card"><h2>${tr('حسابك الخاص','Your private account')}</h2><form id="authForm"><label>${tr('البريد الإلكتروني','Email')}</label><input name="email" type="email" autocomplete="email" required><label>${tr('كلمة المرور','Password')}</label><input name="password" type="password" autocomplete="current-password" minlength="8" required><button name="intent" value="login" class="primary full">${tr('تسجيل الدخول','Sign in')}</button><div class="actions"><button name="intent" value="signup" class="secondary">${tr('إنشاء حساب','Create account')}</button><button type="button" id="resetLink" class="ghost">${tr('نسيت كلمة المرور','Reset password')}</button></div></form><p id="gateMode" class="muted"></p><p id="gateMessage" role="status" style="overflow-wrap:anywhere"></p><p class="muted">${tr('بيانات النسخة القديمة لا تنتقل تلقائياً. استعد نسخة JSON داخل حسابك الصحيح بعد الدخول.','Legacy local data is never imported automatically. Restore your JSON backup after signing in to the correct account.')}</p><button id="gateLanguage" class="ghost" type="button">${lang==='en'?'العربية':'English'}</button></div>`;
+ if(window.dafatiCloud)window.dafatiCloud.mode().then(m=>{const el=document.getElementById('gateMode');if(el)el.textContent=({private:tr('التسجيل يحتاج موافقة المالك','Registration requires owner approval'),closed:tr('التسجيل مغلق حالياً','Registration is closed'),public:tr('التسجيل مفتوح','Registration is open')})[m]||''}).catch(()=>gateMessage(tr('تعذر الاتصال بالخادم','Cloud connection unavailable')));
+ else gateMessage(tr('تعذر تحميل خدمة الحسابات','Cloud client unavailable'));
+}
+function showRecovery(){
+ gate.hidden=false;gate.innerHTML=`<h1>دفعاتي</h1><div class="card"><form id="recoverForm"><label>${tr('كلمة المرور الجديدة','New password')}</label><input name="password" type="password" minlength="8" required autocomplete="new-password"><button class="primary full">${tr('تحديث كلمة المرور','Update password')}</button></form><p id="gateMessage" role="status"></p></div>`;
+}
+async function enterAccount(p){
+ const row=await window.dafatiCloud.load(p.id);
+ const c=row?row.catalog:initial();validateCatalog(c);validateDocs(c);
+ account=p;catalog=c;db=current().data;revision=row?row.revision:null;cloudFault=false;storageOK=true;view='home';selected=null;filter='all';query='';dueFilter='pending';
+ gate.replaceChildren();gate.hidden=true;document.body.classList.remove('cloud-locked');render();
+}
+function wipeAccount(){
+ closePreview();account=null;revision=null;catalog=initial();db=current().data;cloudFault=false;storageOK=true;view='home';selected=null;query='';filter='all';dueFilter='pending';docPayId='';editPayId=null;app.replaceChildren();document.getElementById('backupFile').value='';document.getElementById('project-switch').textContent=tr('المشاريع','Projects');document.getElementById('toast').classList.add('hidden');showGate();
+}
+async function signout(){
+ if(saving||archiveBusy||authBusy)return;
+ if(cloudFault&&!confirm(tr('قد تكون لديك تغييرات غير محفوظة. صدّر نسخة أولاً. هل تريد الخروج؟','Changes may be unsaved. Export first. Sign out anyway?')))return;
+ authBusy=true;try{await window.dafatiCloud.logout()}finally{wipeAccount();authBusy=false}
+}
+async function refreshCloud(){
+ if(cloudFault){notify(tr('صدّر نسخة قبل تسجيل الخروج وإعادة الدخول','Export before signing out and signing back in'));return}
+ if(!account||saving||archiveBusy||authBusy)return;
+ authBusy=true;
+ try{const row=await window.dafatiCloud.load(account.id);if(!row&&revision!==null)throw Error('Missing catalog');const c=row?row.catalog:initial();validateCatalog(c);validateDocs(c);catalog=c;db=current().data;revision=row?row.revision:null;go('home');notify(tr('تم تحديث البيانات','Data refreshed'))}catch(e){notify(tr('تعذر التحديث؛ تحقق من الحساب والاتصال','Refresh failed; check your account and connection'))}finally{authBusy=false}
+}
+async function refreshFeedback(){
+ const id=account?.id,el=document.getElementById('feedbackList');if(!id||!el)return;
+ try{const rows=await window.dafatiCloud.feedback(id);if(account?.id!==id||!el.isConnected)return;
+ el.innerHTML=rows.length?rows.map(t=>`<div class="pay"><strong data-user>${esc(t.title)}</strong><p class="muted">${esc(t.category)} · ${esc(t.status)} · ${esc(t.created_at.slice(0,10))}</p><p data-user style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(t.body)}</p>${account.role==='owner'?`<select data-feedback-status="${esc(t.id)}">${['new','reviewing','accepted','deferred','declined','resolved'].map(x=>`<option value="${x}" ${x===t.status?'selected':''}>${x}</option>`).join('')}</select>`:''}</div>`).join(''):`<p class="muted">${tr('لا توجد ملاحظات','No feedback')}</p>`;
+ }catch(e){if(el.isConnected)el.textContent=tr('تعذر تحميل الملاحظات','Feedback unavailable')}
+}
+async function refreshOwner(){
+ if(account?.role!=='owner')return;
+ const id=account.id,el=document.getElementById('ownerUsers');
+ if(!el)return;
+ try{const [rows,mode]=await Promise.all([window.dafatiCloud.users(id),window.dafatiCloud.mode()]);
+ if(account?.id!==id||!el.isConnected)return;
+ document.getElementById('registrationMode').value=mode;
+ el.innerHTML=rows.map(u=>`<div class="pay"><p data-user style="overflow-wrap:anywhere">${esc(u.user_id)}</p><p class="muted">${u.role==='owner'?tr('المالك','Owner'):u.enabled?tr('مفعل','Enabled'):u.approved_at?tr('معطل','Disabled'):tr('بانتظار الموافقة','Pending approval')}</p>${u.role==='user'?`<button type="button" class="secondary full" data-owner-user="${esc(u.user_id)}" data-enable="${u.enabled?'0':'1'}">${u.enabled?tr('تعطيل','Disable'):tr('اعتماد / تفعيل','Approve / enable')}</button>`:''}</div>`).join('');
+ }catch(e){if(el.isConnected)el.textContent=tr('تعذر تحميل المستخدمين','Users unavailable')}
+ await refreshFeedback();
+}
+function initCloudUI(){
+ gate=document.createElement('section');gate.id='cloudGate';document.body.prepend(gate);
+ const h=new URLSearchParams(location.hash.slice(1));if(h.get('type')==='recovery'&&h.get('access_token'))recoveryToken=h.get('access_token');
+ if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+ if(recoveryToken)showRecovery();else showGate();
+ document.addEventListener('click',async e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.id==='gateLanguage'){lang=lang==='ar'?'en':'ar';applyLanguage();showGate();return}
+ if(b.id==='resetLink'){
+  const email=document.querySelector('#authForm [name=email]');if(!email?.reportValidity()||authBusy)return;
+  authBusy=true;try{await window.dafatiCloud.reset(email.value.trim());gateMessage(tr('إذا كان الحساب موجوداً ستصلك رسالة الاستعادة.','If the account exists, a reset email will be sent.'))}catch(err){gateMessage(tr('تعذر إرسال طلب الاستعادة','Reset request failed'))}finally{authBusy=false}return
+ }
+ if(!account){if(!gate.contains(b)){e.preventDefault();e.stopImmediatePropagation()}return}
+ const a=b.dataset.action;
+ if(saving||archiveBusy||authBusy){e.preventDefault();e.stopImmediatePropagation();return}
+ if(cloudFault&&(a&&!['settings','export','csv','home','items','detail','due','filter','duefilter','help','entry','projects','lang','theme'].includes(a)||b.dataset.docAction==='delete')){e.preventDefault();e.stopImmediatePropagation();notify(tr('الحفظ متوقف؛ صدّر نسخة ثم أعد الدخول','Saving paused; export and sign in again'));return}
+ if(b.id==='cloudSignout'){await signout();return}
+ if(b.id==='cloudRefresh'){await refreshCloud();return}
+ if(b.id==='cloudOwner'&&account.role==='owner'){go('owner');await refreshOwner();return}
+ if(b.id==='refreshOwner'){await refreshOwner();return}
+ if(b.id==='refreshFeedback'){await refreshFeedback();return}
+ if(b.id==='saveMode'&&account.role==='owner'){
+  authBusy=true;try{await window.dafatiCloud.setMode(account.id,document.getElementById('registrationMode').value);notify(tr('تم حفظ وضع التسجيل','Registration mode saved'))}catch(err){notify(tr('تعذر الحفظ','Save failed'))}finally{authBusy=false}return
+ }
+ if(b.dataset.ownerUser&&account.role==='owner'){
+  if(!confirm(tr('تأكيد تغيير حالة الحساب؟','Change account status?')))return;
+  authBusy=true;try{await window.dafatiCloud.setEnabled(account.id,b.dataset.ownerUser,b.dataset.enable==='1');await refreshOwner()}catch(err){notify(tr('تعذر تعديل الحساب','Account update failed'))}finally{authBusy=false}return
+ }
+ if(a==='help')queueMicrotask(()=>refreshFeedback());
+ },true);
+ document.addEventListener('submit',async e=>{
+  const form=e.target;
+  if(form.id==='authForm'||form.id==='recoverForm'){
+   e.preventDefault();e.stopImmediatePropagation();if(authBusy)return;authBusy=true;
+   const f=new FormData(form);try{
+    if(form.id==='recoverForm'){await window.dafatiCloud.recover(recoveryToken,String(f.get('password')));recoveryToken=null;showGate();gateMessage(tr('تم تغيير كلمة المرور؛ سجل دخولك','Password changed; sign in'));return}
+    const email=String(f.get('email')).trim(),password=String(f.get('password')),intent=e.submitter?.value||'login';
+    if(intent==='signup'){if(await window.dafatiCloud.mode()==='closed')throw Error('Closed');await window.dafatiCloud.register(email,password);gateMessage(tr('أكمل تأكيد بريدك ثم سجل الدخول. قد تحتاج موافقة المالك.','Verify your email, then sign in. Owner approval may be required.'));return}
+    const p=await window.dafatiCloud.login(email,password);if(!p.enabled){gateMessage(tr('الحساب بانتظار الموافقة أو معطل. معرف حسابك: ','Pending approval or disabled. Account ID: ')+p.id);return}await enterAccount(p);
+   }catch(err){await window.dafatiCloud?.logout().catch(()=>{});gateMessage(tr('تعذر تنفيذ الطلب. تحقق من البريد وكلمة المرور والاتصال.','Request failed. Check email, password and connection.'))}finally{authBusy=false}return
+  }
+  if(!account||saving||archiveBusy||authBusy||cloudFault){e.preventDefault();e.stopImmediatePropagation();return}
+  if(form.id==='feedbackForm'){
+   e.preventDefault();e.stopImmediatePropagation();authBusy=true;
+   const f=new FormData(form),image=f.get('image'),title=String(f.get('title')).trim(),body=String(f.get('body')).trim();
+   try{if(!title||!body)throw Error('Empty');if(image?.size&&(!['image/png','image/jpeg','image/webp'].includes(image.type)||image.size>5242880))throw Error('Image');
+    const row=await window.dafatiCloud.submitFeedback(account.id,{id:uid(),category:String(f.get('category')),title,body,ai_review_consent:f.has('consent')});
+    if(image?.size){try{await window.dafatiCloud.uploadFeedback(account.id,row.id,image)}catch(err){form.reset();notify(tr('وصل النص، لكن تعذر رفع الصورة','Text sent; image upload failed'));await refreshFeedback();return}}
+    form.reset();notify(tr('تم إرسال الملاحظة','Feedback sent'));await refreshFeedback();
+   }catch(err){notify(tr('تعذر إرسال الملاحظة؛ تحقق من الحقول والاتصال','Feedback failed; check fields and connection'))}finally{authBusy=false}return
+  }
+ },true);
+ document.addEventListener('change',async e=>{
+  const el=e.target;if(!el.dataset.feedbackStatus||account?.role!=='owner'||authBusy)return;
+  authBusy=true;try{await window.dafatiCloud.feedbackStatus(account.id,el.dataset.feedbackStatus,el.value);await refreshFeedback()}catch(err){notify(tr('تعذر تعديل الحالة','Status update failed'))}finally{authBusy=false}
+ },true);
+ window.addEventListener('beforeunload',e=>{if(saving||cloudFault||archiveBusy){e.preventDefault();e.returnValue=''}});
+}
+
+applyLanguage();let swReg=null, applying=false; initCloudUI();
 const updateMessage=(message)=>{const el=document.getElementById('update-status');if(el)el.textContent=message;notify(message)};
 async function offerUpdate(){if(!swReg?.waiting||applying)return;const el=document.getElementById('update-status');if(el)el.textContent=tr('يتوفر تحديث جديد.','An update is available.');if(confirm(tr('يتوفر تحديث جديد. احفظ أي إدخال غير مكتمل أولاً. هل ترغب بالتحديث الآن؟','An update is available. Save any unfinished entry first. Update now?'))){if(account&&(cloudFault||saving||archiveBusy))return;applying=true;swReg.waiting.postMessage({type:'SKIP_WAITING'});}}
 async function checkUpdate(){if(!swReg){updateMessage(tr('التحديثات تتطلب فتح التطبيق من رابط HTTPS المنشور.','Updates require the published HTTPS app.'));return}if(!navigator.onLine){updateMessage(tr('لا يوجد اتصال بالإنترنت.','No internet connection.'));return}try{await swReg.update();if(swReg.waiting){offerUpdate();return}const worker=swReg.installing;if(worker){updateMessage(tr('يجري تجهيز الإصدار الجديد.','Preparing the new release.'));return}updateMessage(tr('أنت تستخدم أحدث إصدار متاح.','You are using the latest available release.'));}catch(e){updateMessage(tr('تعذر التحقق من التحديث. حاول مرة أخرى.','Could not check for updates. Try again.'));}}
