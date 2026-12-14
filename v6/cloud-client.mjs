@@ -38,8 +38,8 @@ export function createCloud(client) {
    const who=await identity(); if(who.id!==expectedUserId)throw Error('Account changed; reload before saving');checkCatalog(catalog);
    const snapshot=JSON.parse(JSON.stringify(catalog));
    if(expectedRevision===null){
-    // Server derives user_id from auth.uid(); duplicate row is a conflict.
-    return ok(await client.from('dafati_catalogs').insert({catalog:snapshot}).select('revision,updated_at').single());
+    // Explicit identity prevents an account-switch race; RLS enforces the same identity.
+    return ok(await client.from('dafati_catalogs').insert({user_id:who.id,catalog:snapshot}).select('revision,updated_at').single());
    }
    if(!Number.isSafeInteger(expectedRevision)||expectedRevision<1)throw Error('Invalid revision');
    const row=ok(await client.from('dafati_catalogs').update({catalog:snapshot}).eq('user_id',who.id).eq('revision',expectedRevision).select('revision,updated_at').maybeSingle());
