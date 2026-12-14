@@ -1,10 +1,10 @@
-# V6 authentication convenience — approved design / NOT implemented
+# V6 authentication convenience — approved scope; beta.2 remember-me draft
 
-The beta.1 cloud UI currently holds sessions in memory only. This is intentional until a reviewed session lifecycle is integrated. Do not expose UI toggles that imply biometrics or persistent login work before implementation.
+Beta.2 includes opt-in browser session persistence and refresh via REST, with Web Locks coordination and seven mocked client tests passing. Actual devices, multi-tab races, refresh-token rotation, CSP/XSS review and live end-to-end authentication remain release gates. Browser storage holds refresh tokens, not passwords. Passkeys and biometric app lock remain unimplemented; no working controls are exposed for either.
 
 ## Remember this device (opt-in)
 - Default off; only personal/trusted devices. Never store a password.
-- Use the supported, pinned Supabase Auth SDK session lifecycle with access/rotating refresh tokens, coordinated refresh, revocation and logout. Prefer secure HttpOnly cookies via a same-origin backend if deployment allows; for a static PWA, explicitly review browser-storage/XSS tradeoffs, CSP, dependency integrity and cross-tab state before permitting persistence.
+- The current draft uses REST and Web Locks for refresh-token rotation, coordinated refresh and logout. Review against the supported Supabase Auth SDK before release; migrate to a pinned SDK if required. Prefer secure HttpOnly cookies via a same-origin backend if deployment allows; for a static PWA, explicitly review browser-storage/XSS tradeoffs, CSP, dependency integrity and cross-tab state before permitting persistence.
 - Restore and validate session and active/approved profile before showing any financial record. Never silently import V5 local data or switch user identity.
 - Turning off persistence clears the remembered session; next launch requires sign-in. Explicit signout clears UI, tokens, previews and account-specific state. Revocation, account disabling, expired sessions and cleared browser data can require reauthentication even with remember enabled.
 - Handle token expiry while unsaved changes exist: preserve explicit backup/export, never falsely report cloud success or overwrite another user's records.
