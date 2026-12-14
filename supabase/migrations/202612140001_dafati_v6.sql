@@ -49,19 +49,31 @@ create policy dafati_doc_read on storage.objects for select to authenticated usi
 create policy dafati_doc_insert on storage.objects for insert to authenticated with check (bucket_id='dafati-documents' and (storage.foldername(name))[1]=(select auth.uid())::text and (select dafati_private.active_user()));
 create policy dafati_doc_delete on storage.objects for delete to authenticated using (bucket_id='dafati-documents' and (storage.foldername(name))[1]=(select auth.uid())::text and (select dafati_private.active_user()));
 -- Owner gets account metadata ONLY, never catalog or file access through this RPC.
-create function public.dafati_list_users() returns table(user_id uuid,role text,enabled boolean,created_at timestamptz)
+create function dafati_private.dafati_list_users() returns table(user_id uuid,role text,enabled boolean,created_at timestamptz)
 language plpgsql stable security definer set search_path='' as $$
 begin
  if not exists(select 1 from public.dafati_profiles p where p.user_id=(select auth.uid()) and p.role='owner' and p.enabled) then raise exception 'not authorized' using errcode='42501'; end if;
  return query select p.user_id,p.role,p.enabled,p.created_at from public.dafati_profiles p order by p.created_at desc;
 end $$;
-create function public.dafati_set_user_enabled(target uuid, active boolean) returns void
+create function dafati_private.dafati_set_user_enabled(target uuid, active boolean) returns void
 language plpgsql security definer set search_path='' as $$
 begin
  if not exists(select 1 from public.dafati_profiles p where p.user_id=(select auth.uid()) and p.role='owner' and p.enabled) then raise exception 'not authorized' using errcode='42501'; end if;
  update public.dafati_profiles p set enabled=active where p.user_id=target and p.role='user';
  if not found then raise exception 'ordinary user not found'; end if;
 end $$;
+revoke all on function dafati_private.dafati_list_users() from public, anon, authenticated;
+grant execute on function dafati_private.dafati_list_users() to authenticated;
+revoke all on function dafati_private.dafati_set_user_enabled(uuid,boolean) from public, anon, authenticated;
+grant execute on function dafati_private.dafati_set_user_enabled(uuid,boolean) to authenticated;
+create function public.dafati_list_users() returns table(user_id uuid,role text,enabled boolean,created_at timestamptz)
+language sql stable security invoker set search_path='' as $
+ select * from dafati_private.dafati_list_users();
+$;
+create function public.dafati_set_user_enabled(target uuid, active boolean) returns void
+language sql security invoker set search_path='' as $
+ select dafati_private.dafati_set_user_enabled(target,active);
+$;
 revoke all on function public.dafati_list_users() from public, anon, authenticated;
 revoke all on function public.dafati_set_user_enabled(uuid,boolean) from public, anon, authenticated;
 grant execute on function public.dafati_list_users() to authenticated;
