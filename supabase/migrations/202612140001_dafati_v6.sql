@@ -67,13 +67,13 @@ grant execute on function dafati_private.dafati_list_users() to authenticated;
 revoke all on function dafati_private.dafati_set_user_enabled(uuid,boolean) from public, anon, authenticated;
 grant execute on function dafati_private.dafati_set_user_enabled(uuid,boolean) to authenticated;
 create function public.dafati_list_users() returns table(user_id uuid,role text,enabled boolean,created_at timestamptz)
-language sql stable security invoker set search_path='' as $
+language sql stable security invoker set search_path='' as $$
  select * from dafati_private.dafati_list_users();
-$;
+$$;
 create function public.dafati_set_user_enabled(target uuid, active boolean) returns void
-language sql security invoker set search_path='' as $
+language sql security invoker set search_path='' as $$
  select dafati_private.dafati_set_user_enabled(target,active);
-$;
+$$;
 revoke all on function public.dafati_list_users() from public, anon, authenticated;
 revoke all on function public.dafati_set_user_enabled(uuid,boolean) from public, anon, authenticated;
 grant execute on function public.dafati_list_users() to authenticated;
