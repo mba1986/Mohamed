@@ -28,14 +28,14 @@ revoke all on function dafati_private.active_user() from public, anon, authentic
 grant execute on function dafati_private.active_user() to authenticated;
 create table public.dafati_catalogs (
  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
- catalog jsonb not null check(jsonb_typeof(catalog)='object' and catalog->>'version'='2' and jsonb_typeof(catalog->'projects')='array' and not (catalog ? 'documents') and octet_length(catalog::text)<=5242880),
+ catalog jsonb not null check(jsonb_typeof(catalog)='object' and coalesce(catalog->>'version'='2',false) and coalesce(jsonb_typeof(catalog->'projects')='array',false) and not (catalog ? 'documents') and octet_length(catalog::text)<=5242880),
  revision bigint not null default 1,
  updated_at timestamptz not null default now()
 );
 alter table public.dafati_catalogs enable row level security;
 revoke all on public.dafati_catalogs from public, anon, authenticated;
 grant select on public.dafati_catalogs to authenticated;
-grant insert(catalog), update(catalog) on public.dafati_catalogs to authenticated;
+grant insert(user_id,catalog), update(catalog) on public.dafati_catalogs to authenticated;
 create policy catalog_read on public.dafati_catalogs for select to authenticated using (user_id=(select auth.uid()) and (select dafati_private.active_user()));
 create policy catalog_insert on public.dafati_catalogs for insert to authenticated with check (user_id=(select auth.uid()) and (select dafati_private.active_user()));
 create policy catalog_update on public.dafati_catalogs for update to authenticated using (user_id=(select auth.uid()) and (select dafati_private.active_user())) with check (user_id=(select auth.uid()) and (select dafati_private.active_user()));
