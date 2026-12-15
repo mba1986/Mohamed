@@ -21,11 +21,30 @@ async function renewed(refresh,expected,remember,marker){
 function publicIdentity(a){return {id:a.id,email:a.email,role:a.role,enabled:a.enabled,approved:a.approved,remember:a.remember}}
 
 const json=(v)=>JSON.stringify(v);
+// First-party daily analytics: random browser ID rotates daily; no account or content in anonymous events.
+let dailyBrowser=null;
+function analyticsDay(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Qatar',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+function browserDayId(){
+ const day=analyticsDay();if(dailyBrowser?.day===day)return dailyBrowser.id;
+ let id;try{const saved=JSON.parse(localStorage.getItem('dafati-analytics-day')||'null');if(saved?.day===day&&/^[0-9a-f-]{36}$/i.test(saved.id))id=saved.id}catch{}
+ id=id||crypto.randomUUID();dailyBrowser={day,id};try{localStorage.setItem('dafati-analytics-day',json(dailyBrowser))}catch{}return id;
+}
+let sentEvents=new Set(), sentDay='';
+async function telemetry(kind,token=null,accountId=''){
+ try{
+  const day=analyticsDay();if(sentDay!==day){sentEvents.clear();sentDay=day}
+  const key=kind+':'+accountId;if(sentEvents.has(key))return;sentEvents.add(key);
+  const h={apikey:KEY,'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;
+  const r=await fetch(BASE+'/rest/v1/rpc/dafati_record_analytics',{method:'POST',headers:h,body:json({event_kind:kind,browser_id:kind==='active'?null:browserDayId()}),cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+  if(!r.ok)sentEvents.delete(key);
+ }catch{sentEvents.delete(kind+':'+accountId)}
+}
 async function request(path,{method='GET',body,token=null,headers={},binary=false}={}){
  const h={apikey:KEY,...headers};
  if(token)h.Authorization='Bearer '+token;
  if(body!==undefined&&!(body instanceof Blob)){h['Content-Type']='application/json';body=json(body)}
- const r=await fetch(BASE+path,{method,headers:h,body,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+ let r;try{r=await fetch(BASE+path,{method,headers:h,body,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'})}catch(e){void telemetry('cloud_error');throw e}
+ if(r.status>=500)void telemetry('cloud_error');
  if(!r.ok){const err=new Error('Request failed ('+r.status+')');err.status=r.status;throw err}
  if(binary)return r.blob();
  const t=await r.text();return t?JSON.parse(t):null;
@@ -59,6 +78,9 @@ async function who(token){
 const docPath=(id,file)=>{if(!/^[a-zA-Z0-9_-]{1,100}$/.test(file))throw Error('Invalid document ID');return id+'/'+file};
 const redirect=()=>location.origin+location.pathname;
 window.dafatiCloud={
+ visit(){return telemetry('visit')},
+ async activity(id){try{const a=await active(id);await telemetry('active',a.token,id)}catch{}},
+ async ownerStats(id){const a=await active(id);return rest('rpc/dafati_owner_stats','POST',{},a.token)},
  async mode(){return one(await rest('dafati_settings?select=registration_mode&id=eq.1')).registration_mode},
  async register(email,password){return auth('signup?redirect_to='+encodeURIComponent(redirect()),'POST',{email,password})},
  async reset(email){return auth('recover?redirect_to='+encodeURIComponent(redirect()),'POST',{email})},
