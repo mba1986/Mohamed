@@ -80,6 +80,9 @@ const redirect=()=>location.origin+location.pathname;
 window.dafatiCloud={
  visit(){return telemetry('visit')},
  async activity(id){try{const a=await active(id);await telemetry('active',a.token,id)}catch{}},
+ async publicReleases(){return rest('dafati_releases?select=version,title_ar,title_en,notes_ar,notes_en,active,updated_at&active=eq.true&limit=100')},
+ async ownerReleases(id){const a=await active(id);return rest('dafati_releases?select=version,title_ar,title_en,notes_ar,notes_en,active,updated_at&limit=100','GET',undefined,a.token)},
+ async saveRelease(id,record,exists){const a=await active(id),{version,...fields}=record;return one(exists?await rest('dafati_releases?version=eq.'+encodeURIComponent(version),'PATCH',{...fields,updated_at:new Date().toISOString()},a.token,{Prefer:'return=representation'}):await rest('dafati_releases','POST',{version,...fields,updated_at:new Date().toISOString()},a.token,{Prefer:'return=representation'}))},
  async ownerStats(id){const a=await active(id);return rest('rpc/dafati_owner_stats','POST',{},a.token)},
  async mode(){return one(await rest('dafati_settings?select=registration_mode&id=eq.1')).registration_mode},
  async register(email,password){return auth('signup?redirect_to='+encodeURIComponent(redirect()),'POST',{email,password})},
