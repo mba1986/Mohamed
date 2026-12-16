@@ -1,4 +1,4 @@
-const CACHE='dafati-v6.0.0-beta.5';const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./v6/browser-cloud.js','./v6/app-beta3.js'];
+const CACHE='dafati-v6.0.0-beta.6';const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./v6/browser-cloud.js','./v6/app-beta3.js'];
 const urls=new Set(FILES.map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(u=>new Request(u,{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting()});
