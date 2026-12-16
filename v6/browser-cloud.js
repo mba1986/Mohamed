@@ -45,7 +45,7 @@ async function request(path,{method='GET',body,token=null,headers={},binary=fals
  if(body!==undefined&&!(body instanceof Blob)){h['Content-Type']='application/json';body=json(body)}
  let r;try{r=await fetch(BASE+path,{method,headers:h,body,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'})}catch(e){void telemetry('cloud_error');throw e}
  if(r.status>=500)void telemetry('cloud_error');
- if(!r.ok){const err=new Error('Request failed ('+r.status+')');err.status=r.status;throw err}
+ if(!r.ok){const err=new Error('Request failed ('+r.status+')');err.status=r.status;try{const data=await r.json();if(typeof data?.error_code==='string')err.code=data.error_code;else if(typeof data?.code==='string')err.code=data.code}catch{}throw err}
  if(binary)return r.blob();
  const t=await r.text();return t?JSON.parse(t):null;
 }
@@ -83,6 +83,7 @@ window.dafatiCloud={
  async ownerStats(id){const a=await active(id);return rest('rpc/dafati_owner_stats','POST',{},a.token)},
  async mode(){return one(await rest('dafati_settings?select=registration_mode&id=eq.1')).registration_mode},
  async register(email,password){return auth('signup?redirect_to='+encodeURIComponent(redirect()),'POST',{email,password})},
+ async resend(email){return auth('resend?redirect_to='+encodeURIComponent(redirect()),'POST',{type:'signup',email})},
  async reset(email){return auth('recover?redirect_to='+encodeURIComponent(redirect()),'POST',{email})},
  async recover(token,password){await auth('user','GET',undefined,token);await auth('user','PUT',{password},token);await auth('logout','POST',undefined,token).catch(()=>{})},
  canRemember,
