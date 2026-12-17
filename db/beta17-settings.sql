@@ -18,3 +18,10 @@ create policy personal_insert on public.dafati_personal_profiles for insert to a
 create policy personal_update on public.dafati_personal_profiles for update to authenticated using(user_id=(select auth.uid()) and exists(select 1 from public.dafati_profiles p where p.user_id=(select auth.uid()) and p.enabled)) with check(user_id=(select auth.uid()) and exists(select 1 from public.dafati_profiles p where p.user_id=(select auth.uid()) and p.enabled));
 create policy notices_seen_history on public.dafati_notices for select to authenticated using(exists(select 1 from public.dafati_profiles p where p.user_id=(select auth.uid()) and p.enabled) and exists(select 1 from public.dafati_notice_views v where v.notice_id=dafati_notices.id and v.user_id=(select auth.uid())));
 -- Preserve prior release notes. Hide previous releases only in the owner panel.
+
+-- Only one update announcement active at a time. Invoker rights and existing owner RLS apply.
+create function dafati_private.archive_previous_release() returns trigger language plpgsql security invoker set search_path='' as $$begin if new.active then update public.dafati_releases set active=false,archived=true where version<>new.version and active; end if; return new; end$$;
+revoke all on function dafati_private.archive_previous_release() from public,anon;
+grant execute on function dafati_private.archive_previous_release() to authenticated;
+create trigger dafati_archive_previous_release after insert or update of active on public.dafati_releases for each row when(new.active) execute function dafati_private.archive_previous_release();
+update public.dafati_releases set archived=true where active=false;
