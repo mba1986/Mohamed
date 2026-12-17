@@ -590,7 +590,7 @@ async function enterAccount(p){
  const row=await window.dafatiCloud.load(p.id);
  const c=row?row.catalog:initial();validateCatalog(c);validateDocs(c);
  account=p;catalog=c;committedCatalog=JSON.parse(JSON.stringify(c));db=current().data;revision=row?row.revision:null;cloudFault=false;storageOK=true;view='home';selected=null;filter='all';query='';dueFilter='pending';
- gate.replaceChildren();gate.hidden=true;document.body.classList.remove('cloud-locked');render();void window.dafatiCloud.activity(p.id);void refreshNoticeFeed();void loadProfile17(p.id);
+ gate.replaceChildren();gate.hidden=true;document.body.classList.remove('cloud-locked');render();void window.dafatiCloud.activity(p.id);void refreshNoticeFeed();void loadProfile17(p.id);void window.dafatiCloud.recordVersion(p.id,VERSION).catch(()=>{});
 }
 function wipeAccount(){reset17();resetNoticeSession();reportMode='analysis';reportMonth='';reportPeriod=30;assistantMode='overview';assistantDays=30;const re=document.getElementById('ownerReleaseDialog');if(re?.open)re.close();releaseRows=[];releaseDraft=null;releaseOriginal=null;closeDocTransfer();detailTrail=[];pendingSubOrigin=null;projectDocQuery='';projectDocEditId=null;committedCatalog=null;dragOrder=null;foldOpen.clear();foldContext='';
  closePreview();account=null;revision=null;catalog=initial();db=current().data;cloudFault=false;storageOK=true;view='home';selected=null;query='';filter='all';dueFilter='pending';docPayId='';editPayId=null;app.replaceChildren();document.getElementById('backupFile').value='';document.getElementById('project-switch').textContent=tr('المشاريع','Projects');document.getElementById('toast').classList.add('hidden');showGate();
@@ -632,7 +632,7 @@ async function refreshOwner(){
  if(account?.role!=='owner')return;
  const id=account.id,el=document.getElementById('ownerUsers');
  if(!el)return;
- void refreshOwnerStats();void refreshOwnerReleases();void refreshOwnerNotices();
+ void refreshOwnerStats();void refreshOwnerReleases();void refreshOwnerNotices();void ownerExtras17();
  try{const [rows,mode]=await Promise.all([window.dafatiCloud.users(id),window.dafatiCloud.mode()]);
  if(account?.id!==id||!el.isConnected)return;
  document.getElementById('registrationMode').value=mode;
