@@ -1,0 +1,13 @@
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const rel=JSON.parse(read('release-version.json')),guide=JSON.parse(read('guide-release.json')),app=read('v6/app-beta3.js'),sw=read('sw.js'),html=read('guide.html');
+const require=(condition,message)=>{if(!condition)throw new Error(message)};
+require(rel.version===guide.version,'Review and update the guide before releasing.');
+require(app.includes("const GUIDE_VERSION22='"+rel.version+"'"),'In-app guide release mismatch.');
+require(app.includes("const VERSION='"+rel.version+"'"),'Application release mismatch.');
+require(sw.includes("dafati-v"+rel.version),"PWA cache release mismatch.");
+require(Array.isArray(guide.reviewedTopics)&&guide.reviewedTopics.length>=6,'Missing reviewed guide topics');
+for(const topic of guide.reviewedTopics)require(app.includes("['"+topic+"',"),"Missing topic: "+topic);
+require(html.includes("https://mba1986.github.io/Mohamed/"),'Guide application link missing');
+require(!html.includes("dafati.qa"),'Unapproved guide domain');
+console.log('Guide release checks passed: '+rel.version);
