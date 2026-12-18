@@ -160,6 +160,7 @@ window.dafatiCloud={
  async upload(id,file,blob){const a=await active(id);return request('/storage/v1/object/dafati-documents/'+docPath(id,file),{method:'POST',body:blob,token:a.token,headers:{'Content-Type':blob.type,'x-upsert':'false'}})},
  async download(id,file){const a=await active(id);return request('/storage/v1/object/authenticated/dafati-documents/'+docPath(id,file),{token:a.token,binary:true})},
  async remove(id,files){const a=await active(id);return request('/storage/v1/object/dafati-documents',{method:'DELETE',body:{prefixes:files.map(f=>docPath(id,f))},token:a.token})},
+ async ownerUsers21(id){const a=await active(id);return rest('rpc/dafati_owner_users21','POST',{},a.token)},
  async users(id){const a=await active(id);return rest('dafati_profiles?select=user_id,role,enabled,approved_at,created_at&order=created_at.desc','GET',undefined,a.token)},
  async setMode(id,mode){const a=await active(id);return one(await rest('dafati_settings?id=eq.1','PATCH',{registration_mode:mode},a.token,{Prefer:'return=representation'}))},
  async setEnabled(id,target,enabled){const a=await active(id);return rest('rpc/dafati_set_user_enabled','POST',{target,active:enabled},a.token)},
