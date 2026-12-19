@@ -1,5 +1,5 @@
 {
-  "version": "6.0.0-beta.23",
+  "version": "6.0.0-beta.24",
   "reviewedTopics": [
     "start",
     "projects",
@@ -13,7 +13,8 @@
     "Step-by-step navigation",
     "Removed device narration; written guide retained",
     "Invitation and public guide",
-    "Automatic backups"
+    "Automatic backups",
+    "English brand display name standardized to Dufaati; onboarding steps unchanged"
   ],
   "notes": "Update the guide topics, onboarding illustrations if needed, and this manifest whenever user-facing functionality changes. Owner-only features are excluded."
 }
