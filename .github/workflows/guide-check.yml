@@ -11,3 +11,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node scripts/check-guide.mjs
+      - run: node scripts/check-parent-contracts.mjs

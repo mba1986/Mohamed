@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const src=readFileSync(new URL('../v6/app-beta3.js',import.meta.url),'utf8');
+const begin=src.indexOf('/* Beta 25: additive hierarchy migration');
+const end=src.indexOf('let storageOK=true',begin);
+assert.ok(begin>=0&&end>begin,'Migration code missing');
+const context={uid:()=>{throw Error('Use deterministic test IDs')}, console};
+runInNewContext(src.slice(begin,end),context);
+const make=(id,name,total,extra={})=>({id,name,company:'Supplier',total,notes:'Keep notes',review:false,estimated:false,payments:[{id:'p-'+id,amount:10,paid:true,note:'Keep payment',date:'2026-12-20',paidDate:'2026-12-20',attachments:[{id:'receipt-'+id}]}],attachments:[{id:'doc-'+id}],...extra});
+const root=make('a','Windows',100,{budget:200,archived:true,icon:'window'});
+const child=make('b','Doors',50,{parentId:'a',estimated:true});
+const standalone=make('c','Electricity',40);
+const empty=context.makeGroup25('Existing group','g');
+const alreadyGrouped=make('d','AC',null,{parentId:'g',review:true});
+const orphan=make('e','Plumbing',30,{parentId:'missing'});
+const catalog={projects:[{data:{version:1,items:[root,child,standalone,empty,alreadyGrouped,orphan],history:[{at:'old'}]}},{data:{version:1,items:[]}}]};
+const snap=structuredClone(catalog);
+const financial=c=>c.projects.flatMap(q=>q.data.items.filter(i=>!i.groupOnly));
+const totals=c=>{const known=financial(c).filter(i=>!i.review&&i.total!==null);return [known.reduce((n,i)=>n+i.total,0),known.reduce((n,i)=>n+i.payments.filter(p=>p.paid).reduce((s,p)=>s+p.amount,0),0),financial(c).reduce((n,i)=>n+i.payments.length,0),financial(c).reduce((n,i)=>n+i.attachments.length+i.payments.flatMap(p=>p.attachments).length,0)]};
+let n=0;
+context.normalizeGroups25(catalog,()=> 'new-'+(++n));
+assert.deepEqual(totals(catalog),totals(snap),'Financial totals and all document/payment counts remain identical');
+assert.deepEqual(financial(catalog).map(i=>i.id),financial(snap).map(i=>i.id),'Financial order and IDs remain identical');
+const items=catalog.projects[0].data.items, byId=id=>items.find(i=>i.id===id);
+for(const original of financial(snap)){
+ const current=byId(original.id);
+ for(const key of ['id','name','company','total','notes','review','estimated','payments','attachments'])assert.deepEqual(current[key],original[key],key+' changed');
+ assert.ok(byId(current.parentId)?.groupOnly,'Every contract must belong to a parent group');
+}
+assert.equal(byId('a').parentId,byId('b').parentId,'Old direct root and existing child contracts kept together');
+assert.equal(byId(byId('a').parentId).budget,200);
+assert.equal(byId(byId('a').parentId).archived,true);
+assert.equal(byId('a').budget,undefined);
+assert.equal(byId('a').archived,undefined);
+assert.equal(byId('d').parentId,'g','Existing valid group untouched');
+assert.equal(byId('e').parentId.startsWith('new-'),true,'Orphan contract recovered into group');
+assert.deepEqual(catalog.projects[0].data.history,snap.projects[0].data.history);
+for(const g of items.filter(i=>i.groupOnly)){assert.equal(g.total,null);assert.equal(g.company,'');assert.equal(g.payments.length,0);assert.equal(g.review,false);}
+const migrated=JSON.stringify(catalog);context.normalizeGroups25(catalog,()=>{throw Error('Migration must not allocate extra groups')});assert.equal(JSON.stringify(catalog),migrated,'Migration is idempotent');
+assert.ok(context.validSigningDate25(''));assert.ok(context.validSigningDate25('2024-02-29'));assert.equal(context.validSigningDate25('2026-02-29'),false);assert.equal(context.validSigningDate25('2026-13-01'),false);
+assert.ok(src.includes("f.has('group25')")&&src.includes('values.signedDate')&&src.includes("case'listmode25'")&&src.includes("case'newcontract25'"));
+console.log('Parent/contract migration: synthetic IDs, payments, document metadata, budgets, archived state, history, orphan recovery, ordering, idempotence and signing date passed.');
