@@ -6,7 +6,8 @@
     "payments",
     "docs",
     "backup",
-    "share"
+    "share",
+    "social"
   ],
   "reviewedChanges": [
     "Contextual guide",
@@ -14,7 +15,39 @@
     "Removed device narration; written guide retained",
     "Invitation and public guide",
     "Automatic backups",
-    "English brand display name standardized to Dufaati; onboarding steps unchanged"
+    "English brand display name standardized to Dufaati; onboarding steps unchanged",
+    "Official social links on sign-in and Settings",
+    "Expanded cash flow guide: cumulative periods, available cash, monthly dues and exclusions"
   ],
-  "notes": "Update the guide topics, onboarding illustrations if needed, and this manifest whenever user-facing functionality changes. Owner-only features are excluded."
+  "notes": "Before merging changes to app runtime or guide files, review user-facing effects, update affected Arabic and English guide topics, public guide and illustrated PDF where relevant, record rationale for unchanged material, refresh reviewed file hashes, and obtain owner approval. Internal-only changes require a no-impact review record. The check detects file changes, not semantic correctness. Do not merge with a failed check.",
+  "reviewRevision": "2026-12-20.1",
+  "review": {
+    "classification": "user-facing",
+    "summary": "Bilingual social and cash-flow topics, public quick-start note and release check.",
+    "topics": [
+      "payments",
+      "social"
+    ],
+    "publicGuide": "updated",
+    "illustratedPdf": "unchanged",
+    "pdfReason": "Approved PDF is a registration and installation quick-start; those steps and illustrations are unchanged. The complete guide is in-app.",
+    "ownerApproval": "Owner authorized guide update and publication on 2026-12-20."
+  },
+  "reviewedFiles": {
+    "index.html": "9939c0f7846d381e804648c148f016a634a51fb6",
+    "guide.html": "9e6f3861dff1c6c41900662078560bc0b96c5c81",
+    "sw.js": "73b69ea4b945472a43161b2d412e2c3d49250140",
+    "manifest.webmanifest": "1d784d42ef7d88c6f1e1a0b573d0405092eda181",
+    "v6/guide-public22.js": "37bdad5a824082217161c663a44043f48121c67c",
+    "v6/browser-cloud.js": "2769d5f4a5b2cb41a66812eaa477aa2fdcb9defb",
+    "v6/app-beta3.js": "0bff0e35b1362841870774996905d8541877ea66",
+    "v6/beta17.js": "e54c26e8f906769549a63df1d958d776c9794b61",
+    "v6/pdf17.js": "758949883cdaa507ffb8a7595c23e65e59f1dbfc",
+    "v6/kufi.css": "10eb9897fc3a1c34a47399ed19a4fd80192cab84",
+    "v6/cover-home.svg": "e2685aa6dc1061257c016b268cfb070e094a1652",
+    "v6/cover-commercial.svg": "45dafa0136d1b2585587e94abd4264fd011604f6",
+    "v6/cover-renovation.svg": "c63e0c5b6fa6705d6cb4ea9ddcfe4b034b2664e2",
+    "icon-192.png": "dc00fcf5940806fd847281f1d91b7039b143710c",
+    "icon-512.png": "b9e7c5b2e8a98d0d11e6409bacb711cef0933f44"
+  }
 }
