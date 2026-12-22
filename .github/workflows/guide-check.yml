@@ -10,5 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: node --check v6/beta17.js && node --check v6/browser-cloud.js
       - run: node scripts/check-guide.mjs
       - run: node scripts/check-parent-contracts.mjs

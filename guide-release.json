@@ -1,5 +1,5 @@
 {
-  "version": "6.0.0-beta.26",
+  "version": "6.0.0-beta.27",
   "reviewedTopics": [
     "start",
     "projects",
@@ -20,31 +20,29 @@
     "Expanded cash flow guide: cumulative periods, available cash, monthly dues and exclusions",
     "Parent items with separate contracts, optional signing date, and item/contract views",
     "Official TikTok icon alongside Instagram and Snapchat in sign-in and Settings",
-    "Correct legacy organizational parents counted as child contracts; existing workflow unchanged."
+    "Correct legacy organizational parents counted as child contracts; existing workflow unchanged.",
+    "Owner-only compact dashboard, activity drilldowns, anniversary and observed growth. No regular user navigation or instructions changed."
   ],
   "notes": "Before merging changes to app runtime or guide files, review user-facing effects, update affected Arabic and English guide topics, public guide and illustrated PDF where relevant, record rationale for unchanged material, refresh reviewed file hashes, and obtain owner approval. Internal-only changes require a no-impact review record. The check detects file changes, not semantic correctness. Do not merge with a failed check.",
-  "reviewRevision": "2026-12-22.1",
+  "reviewRevision": "2026-12-22.2",
   "review": {
-    "classification": "user-facing",
-    "summary": "Correct contract counts and prevent artificial contract creation for legacy empty roots. Existing bilingual project/payment instructions accurately describe this behavior; no navigation or steps changed.",
-    "topics": [
-      "projects",
-      "payments"
-    ],
+    "classification": "internal-only",
+    "summary": "Owner-only dashboard layout and read-only aggregate activity endpoint. Existing user-facing guide, project, contract, payment, installation and document workflows unchanged.",
+    "topics": [],
     "publicGuide": "unchanged",
     "illustratedPdf": "unchanged",
-    "pdfReason": "No change to registration, installation, or existing contract creation steps. Existing guide describes parent items and contracts correctly.",
-    "ownerApproval": "Owner explicitly authorized correction and publication on 2026-12-22."
+    "pdfReason": "Registration and installation steps unchanged; owner-only administrative controls are outside the public guide.",
+    "ownerApproval": "Owner approved the compact dashboard and anniversary and explicitly authorized publication on 2026-12-22."
   },
   "reviewedFiles": {
-    "index.html": "9939c0f7846d381e804648c148f016a634a51fb6",
+    "index.html": "e583c50158a7e3403c41138ae2a47b7c7dde2eb3",
     "guide.html": "c7d58594acfbca727f3153eeadafea33bb03655b",
-    "sw.js": "bf1f6b72554ff9e3c6c126f6821a4b31ada77697",
+    "sw.js": "68531e6f41fc7929bdcf3429fc29e95b6c719a85",
     "manifest.webmanifest": "1d784d42ef7d88c6f1e1a0b573d0405092eda181",
     "v6/guide-public22.js": "37bdad5a824082217161c663a44043f48121c67c",
-    "v6/browser-cloud.js": "2769d5f4a5b2cb41a66812eaa477aa2fdcb9defb",
-    "v6/app-beta3.js": "d720da96c3115398bba6143fb18ab8998ed2f946",
-    "v6/beta17.js": "e54c26e8f906769549a63df1d958d776c9794b61",
+    "v6/browser-cloud.js": "4c719a65825e1511c16f6896ba52d19433f5c4bd",
+    "v6/app-beta3.js": "0c39605bda510deacbc9e6e0a904df7165bf7904",
+    "v6/beta17.js": "197211ecf2d58fd5e2b1286ed3a7a40e70c08159",
     "v6/pdf17.js": "758949883cdaa507ffb8a7595c23e65e59f1dbfc",
     "v6/kufi.css": "10eb9897fc3a1c34a47399ed19a4fd80192cab84",
     "v6/cover-home.svg": "e2685aa6dc1061257c016b268cfb070e094a1652",

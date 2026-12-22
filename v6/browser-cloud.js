@@ -100,6 +100,7 @@ window.dafatiCloud={
  async recordVersion(id,version){const a=await active(id),fields={version,seen_at:new Date().toISOString()},filter='dafati_account_versions?user_id=eq.'+encodeURIComponent(id);const rows=await rest(filter,'PATCH',fields,a.token,{Prefer:'return=representation'});if(rows.length)return;try{await rest('dafati_account_versions','POST',fields,a.token,{Prefer:'return=minimal'})}catch(e){if(e.code!=='23505')throw e;await rest(filter,'PATCH',fields,a.token,{Prefer:'return=minimal'})}},
  async versionCounts(id){const a=await active(id);return rest('rpc/dafati_version_counts','POST',{},a.token)},
  async adminEvents(id){const a=await active(id);return rest('dafati_admin_events?select=happened_at,action,target,state&order=id.desc&limit=100','GET',undefined,a.token)},
+ async ownerDashboard27(id){const a=await active(id);return rest('rpc/dafati_owner_dashboard27','POST',{},a.token)},
  async ownerStats(id){const a=await active(id);return rest('rpc/dafati_owner_stats','POST',{},a.token)},
  async mode(){return one(await rest('dafati_settings?select=registration_mode&id=eq.1')).registration_mode},
  async register(email,password){return auth('signup?redirect_to='+encodeURIComponent(redirect()),'POST',{email,password})},
