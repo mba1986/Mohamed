@@ -1,5 +1,5 @@
 {
-  "version": "6.0.0-beta.25",
+  "version": "6.0.0-beta.26",
   "reviewedTopics": [
     "start",
     "projects",
@@ -19,29 +19,31 @@
     "Official social links on sign-in and Settings",
     "Expanded cash flow guide: cumulative periods, available cash, monthly dues and exclusions",
     "Parent items with separate contracts, optional signing date, and item/contract views",
-    "Official TikTok icon alongside Instagram and Snapchat in sign-in and Settings"
+    "Official TikTok icon alongside Instagram and Snapchat in sign-in and Settings",
+    "Correct legacy organizational parents counted as child contracts; existing workflow unchanged."
   ],
   "notes": "Before merging changes to app runtime or guide files, review user-facing effects, update affected Arabic and English guide topics, public guide and illustrated PDF where relevant, record rationale for unchanged material, refresh reviewed file hashes, and obtain owner approval. Internal-only changes require a no-impact review record. The check detects file changes, not semantic correctness. Do not merge with a failed check.",
-  "reviewRevision": "2026-12-21.1",
+  "reviewRevision": "2026-12-22.1",
   "review": {
     "classification": "user-facing",
-    "summary": "Add the owner-supplied TikTok account to the existing icon-only social row and update both guide languages and public quick start.",
+    "summary": "Correct contract counts and prevent artificial contract creation for legacy empty roots. Existing bilingual project/payment instructions accurately describe this behavior; no navigation or steps changed.",
     "topics": [
-      "social"
+      "projects",
+      "payments"
     ],
-    "publicGuide": "updated",
+    "publicGuide": "unchanged",
     "illustratedPdf": "unchanged",
-    "pdfReason": "Approved PDF covers registration and installation; those steps are unchanged.",
-    "ownerApproval": "Owner explicitly approved publication on 2026-12-21."
+    "pdfReason": "No change to registration, installation, or existing contract creation steps. Existing guide describes parent items and contracts correctly.",
+    "ownerApproval": "Owner explicitly authorized correction and publication on 2026-12-22."
   },
   "reviewedFiles": {
     "index.html": "9939c0f7846d381e804648c148f016a634a51fb6",
     "guide.html": "c7d58594acfbca727f3153eeadafea33bb03655b",
-    "sw.js": "d25a9f7f472eeae443c183021320bae911db5f2a",
+    "sw.js": "bf1f6b72554ff9e3c6c126f6821a4b31ada77697",
     "manifest.webmanifest": "1d784d42ef7d88c6f1e1a0b573d0405092eda181",
     "v6/guide-public22.js": "37bdad5a824082217161c663a44043f48121c67c",
     "v6/browser-cloud.js": "2769d5f4a5b2cb41a66812eaa477aa2fdcb9defb",
-    "v6/app-beta3.js": "39eea4e7b11c7471ad6f036823d3f41a7940e05e",
+    "v6/app-beta3.js": "d720da96c3115398bba6143fb18ab8998ed2f946",
     "v6/beta17.js": "e54c26e8f906769549a63df1d958d776c9794b61",
     "v6/pdf17.js": "758949883cdaa507ffb8a7595c23e65e59f1dbfc",
     "v6/kufi.css": "10eb9897fc3a1c34a47399ed19a4fd80192cab84",
