@@ -41,3 +41,28 @@ const migrated=JSON.stringify(catalog);context.normalizeGroups25(catalog,()=>{th
 assert.ok(context.validSigningDate25(''));assert.ok(context.validSigningDate25('2024-02-29'));assert.equal(context.validSigningDate25('2026-02-29'),false);assert.equal(context.validSigningDate25('2026-13-01'),false);
 assert.ok(src.includes("f.has('group25')")&&src.includes('values.signedDate')&&src.includes("case'listmode25'")&&src.includes("case'newcontract25'"));
 console.log('Parent/contract migration: synthetic IDs, payments, document metadata, budgets, archived state, history, orphan recovery, ordering, idempotence and signing date passed.');
+
+const placeholder={id:'legacy',name:'Finishing',company:'',total:null,notes:'Parent notes',review:false,estimated:true,payments:[],budget:500,icon:'build'};
+const sameName=make('actual','Finishing',100,{parentId:'legacy'});
+const unsignedLeaf={id:'leaf',name:'Finishing',company:'',total:null,notes:'',review:false,estimated:true,payments:[],parentId:'legacy'};
+const actualRoot=make('direct','Electrical',0,{company:'',payments:[],attachments:[],notes:''});
+const directKid=make('direct-kid','Cable',70,{parentId:'direct'});
+const docRoot={...placeholder,id:'doc-root',attachments:[{id:'doc-existing'}]};
+const docKid=make('doc-kid','Work',80,{parentId:'doc-root'});
+const legacy={projects:[{data:{items:[placeholder,sameName,unsignedLeaf,actualRoot,directKid,docRoot,docKid]}}]};
+let next=0;context.normalizeGroups25(legacy,()=> 'repair-'+(++next));
+const records=legacy.projects[0].data.items;
+const parent=records.find(i=>i.id==='legacy');
+assert.equal(parent.groupOnly,true);
+assert.equal(parent.estimated,false);
+assert.equal(parent.notes,'Parent notes');
+assert.equal(parent.budget,500);
+assert.equal(records.filter(i=>i.parentId==='legacy').length,2);
+assert.equal(records.find(i=>i.id==='actual').groupOnly,undefined);
+assert.equal(records.find(i=>i.id==='leaf').groupOnly,undefined);
+assert.equal(records.find(i=>i.id==='direct').groupOnly,undefined);
+assert.equal(records.find(i=>i.id==='doc-root').groupOnly,undefined);
+assert.deepEqual(records.find(i=>i.id==='doc-root').attachments,[{id:'doc-existing'}]);
+assert.equal(next,2,'No new wrapper is created for a structural legacy parent');
+const stable=JSON.stringify(legacy);context.normalizeGroups25(legacy,()=>{throw Error('idempotence')});assert.equal(JSON.stringify(legacy),stable);
+console.log('Beta 26 regression: old parent remains a parent; real same-name contracts, unknown-price leaves, zero-priced contracts and records with documents are retained.');
