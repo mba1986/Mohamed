@@ -7,6 +7,16 @@ function seed(){return {version:1,items:[]};}
 function makeGroup25(name,id=uid()){
  return {id,name,company:'',total:null,notes:'',review:false,estimated:false,payments:[],groupOnly:true};
 }
+// An old root with actual children and no direct contract evidence is a folder,
+ // not a contract. Never infer this from the name of a leaf or a sibling.
+function isLegacyParentOnly26(i,kids){
+ const allowed=new Set(['id','name','company','total','notes','review','estimated','payments','attachments','budget','icon','archived','parentId','groupOnly','signedDate','originalEstimate']);
+ return kids.length>0&&i.total===null&&typeof i.company==='string'&&!i.company.trim()
+ &&Array.isArray(i.payments)&&i.payments.length===0
+ &&(i.attachments===undefined||Array.isArray(i.attachments)&&i.attachments.length===0)
+ &&i.review===false&&!i.signedDate&&i.originalEstimate==null
+ &&Object.keys(i).every(k=>allowed.has(k));
+}
 function normalizeGroups25(c,idFactory=uid){
  for(const q of c.projects){
   const items=q.data.items, map=new Map(items.map(i=>[i.id,i])), used=new Set(map.keys());
@@ -14,9 +24,12 @@ function normalizeGroups25(c,idFactory=uid){
   const newParents=new Map();
   for(const i of roots){
    if(i.groupOnly){delete i.parentId;continue}
+   const kids=items.filter(x=>x.parentId===i.id);
+   if(isLegacyParentOnly26(i,kids)){
+    i.groupOnly=true;i.company='';i.estimated=false;delete i.parentId;continue;
+   }
    let id;do{id=idFactory()}while(used.has(id));used.add(id);
    const g=makeGroup25(i.name,id);if(i.icon!==undefined)g.icon=i.icon;
-   const kids=items.filter(x=>x.parentId===i.id);
    if(i.archived===true){g.archived=true;delete i.archived}
    if(kids.length&&i.budget!=null){g.budget=i.budget;delete i.budget}
    i.parentId=g.id;for(const k of kids)k.parentId=g.id;
@@ -553,7 +566,7 @@ const dict={"مشروع المنزل": "Home project", "دفعاتي": "Dufaati"
 function localize(root){if(lang!=='en')return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(!n.parentElement.closest('[data-user],textarea,script,style'))n.nodeValue=translate(n.nodeValue)}root.querySelectorAll('[placeholder],[aria-label]').forEach(e=>{for(const a of ['placeholder','aria-label'])if(e.hasAttribute(a))e.setAttribute(a,translate(e.getAttribute(a)))})}
 const staticShell=[...document.querySelectorAll('header,#nav')].map(e=>[e,e.innerHTML]);function applyLanguage(){document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';document.title=tr('دفعاتي','Dufaati');staticShell.forEach(([e,h])=>{e.innerHTML=h;localize(e)});}
 function entry(){return `${back('home')}<h2>${tr('إدخال وتعديل البيانات','Enter and edit data')}</h2><div class="card"><h3>${tr('إضافة بند أو عقد','Add an item or contract')}</h3><p class="muted">${tr('أنشئ بنداً رئيسياً أو أضف عقداً مباشرة، ثم سجّل الدفعات داخل العقد.','Create a parent item or add a contract directly, then record payments inside the contract.')}</p>${btn('new',tr('＋ إضافة بند','＋ Add item'),'primary full')}${btn('newcontract25',tr('＋ إضافة عقد','＋ Add contract'),'secondary full')}</div><div class="card"><h3>${tr('تعديل بند أو تسجيل دفعة','Edit item or record a payment')}</h3><p class="muted">${tr('اختر أي بند، بما فيها البنود المستوردة بالكامل.','Select any item, including all imported items.')}</p>${btn('items',tr('اختيار البند','Select item'),'secondary full')}</div><div class="card"><h3>${tr('إضافة سريعة','Quick add')}</h3><div class="actions">${btn('quick19',tr('إضافة دفعة','Add payment'),'primary','pay')}${btn('quick19',tr('مرفق لبند','Item attachment'),'secondary','doc')}${btn('projectdocs',tr('مستندات المشروع','Project documents'),'secondary',current().id)}</div></div>`}
-const VERSION='6.0.0-beta.25';function tickets(){return []}
+const VERSION='6.0.0-beta.26';function tickets(){return []}
 function ticketText(t){return `تطبيق دفعاتي | V${VERSION}\nرقم الطلب: ${t.id}\nالنوع: ${t.type}\nالعنوان: ${t.title}\nالتفاصيل: ${t.body}\nالتاريخ: ${t.date}`}
 function help(){return `${back('home')}<h2>${tr('الملاحظات والمقترحات','Feedback')}</h2><div class="card"><form id="feedbackForm"><label>${tr('النوع','Category')}</label><select name="category"><option value="suggestion">${tr('مقترح','Suggestion')}</option><option value="bug">${tr('مشكلة تقنية','Bug')}</option><option value="design">${tr('التصميم','Design')}</option><option value="security">${tr('مشكلة أمنية','Security')}</option><option value="data_loss">${tr('فقدان بيانات','Data loss')}</option><option value="general">${tr('عام','General')}</option></select><label>${tr('العنوان','Title')}</label><input name="title" required maxlength="160"><label>${tr('التفاصيل','Details')}</label><textarea name="body" required maxlength="4000" rows="4"></textarea><label>${tr('صورة اختيارية (5 MB)','Optional screenshot (5 MB)')}</label><input type="file" name="image" accept="image/jpeg,image/png,image/webp"><p class="muted">${tr('تصل الملاحظة والصورة إلى المالك. لا ترفق بيانات شخصية أو مالية.','The owner can review your feedback and image. Do not include personal or financial details.')}</p><label class="check"><input type="checkbox" name="consent">${tr('أوافق على تحليل نص المقترح بواسطة ChatGPT','I consent to ChatGPT reviewing the feedback text')}</label><button class="primary full" type="submit">${tr('إرسال الملاحظة','Send feedback')}</button></form></div><div class="card"><h3>${tr('الملاحظات المرسلة','Submitted feedback')}</h3><div id="feedbackList"></div><button type="button" class="secondary full" id="refreshFeedback">${tr('تحديث القائمة','Refresh list')}</button></div>`}
 
@@ -1024,7 +1037,7 @@ document.addEventListener('change',e=>{if(e.target.id==='ownerFilter21'&&account
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!account||saving||archiveBusy||authBusy)return;if(b.dataset.ownerDetail21)openOwnerDetail21(b.dataset.ownerDetail21);else if(b.id==='ownerClose21')document.getElementById('ownerUserDialog21').close();else if(b.id==='inviteShare21')void shareInvite21();else if(b.id==='invitePdf21')saveInvite21();else if(b.id==='inviteCopy21')navigator.clipboard?.writeText(inviteMessage21()).then(()=>notify(tr('تم نسخ الدعوة','Invitation copied'))).catch(()=>notify(tr('انسخ النص يدوياً','Copy the text manually')));});
 
 /* Beta 22: public approved brand assets, editable invitation and maintained guide. */
-const GUIDE_VERSION22='6.0.0-beta.25';
+const GUIDE_VERSION22='6.0.0-beta.26';
 const BRAND_BASE22='https://htiwjholtwesipaelewe.supabase.co/storage/v1/object/public/dafati-brand-public/';
 let brand22=null,brandBusy22=false,brandLoad22=null,guideOrigin22=null,guideStep22=0;
 const memberNumber22=u=>u?.member_no?'DF-'+String(u.member_no).padStart(5,'0'):'—';
